@@ -44,23 +44,27 @@ def upgrade() -> None:
         sa.Column("task_id", postgresql.UUID(as_uuid=True), nullable=True),
         sa.Column(
             "status",
-            sa.Enum(
+            # create_type=False: the DO block above already created the type.
+            # A plain sa.Enum would emit a second CREATE TYPE here and fail.
+            postgresql.ENUM(
                 "running",
                 "passed",
                 "failed",
                 "error",
                 name="test_run_status",
+                create_type=False,
             ),
             nullable=False,
         ),
         sa.Column(
             "trigger_source",
-            sa.Enum(
+            postgresql.ENUM(
                 "manual",
                 "auto",
                 "pr",
                 "issue",
                 name="test_trigger_source",
+                create_type=False,
             ),
             nullable=False,
         ),
@@ -122,5 +126,5 @@ def downgrade() -> None:
     op.drop_index("ix_test_runs_task_id", table_name="test_runs")
     op.drop_index("ix_test_runs_project_id", table_name="test_runs")
     op.drop_table("test_runs")
-    op.execute("DROP TYPE test_trigger_source")
-    op.execute("DROP TYPE test_run_status")
+    op.execute("DROP TYPE IF EXISTS test_trigger_source")
+    op.execute("DROP TYPE IF EXISTS test_run_status")
